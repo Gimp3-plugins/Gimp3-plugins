@@ -1,0 +1,14 @@
+__pycache__/
+test-profile/
+test-output/
+backups/
+profile-state.json
+pending-mode.json
+pending-mode.lock
+profile.log
+probe.json
+defaults.txt
+*.tmp
+test-results.json
+GIMP-Prosty.zip
+dist/

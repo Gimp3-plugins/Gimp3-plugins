@@ -1,0 +1,36 @@
+name: gimp-prosty - tests
+
+on:
+  push:
+    paths:
+      - 'gimp-prosty/**'
+      - '.github/workflows/gimp-prosty-tests.yml'
+  pull_request:
+    paths:
+      - 'gimp-prosty/**'
+      - '.github/workflows/gimp-prosty-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: gimp-prosty
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compile Python sources
+        run: python -m compileall -q profile.py launch.py build_zip.py run_batch.py tests gimp-prosty
+      - name: Test installer, restore and layout switching (no GIMP required)
+        run: python -m unittest discover -s tests -v
+      - name: Build the Windows package
+        run: python build_zip.py
