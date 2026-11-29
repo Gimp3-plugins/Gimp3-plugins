@@ -268,6 +268,27 @@ class ProfileTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.gp.schedule('other')
 
+    def test_switch_now_restarts_gimp_after_applying(self):
+        self.seed()
+        self.gp.install(self.profile)
+        with mock.patch.object(self.gp.subprocess, 'Popen', return_value=mock.Mock(pid=1)):
+            self.gp.schedule('full', restart=True)
+        self.assertTrue(self.gp.read_pending()['restart'])
+        launcher = mock.Mock(return_value=True)
+        self.assertIsNone(self.apply(launch=launcher), 'GIMP itself shows the result, no message box')
+        launcher.assert_called_once()
+        self.assertEqual(self.gp.current_mode(), 'full')
+
+    def test_late_close_does_not_restart_gimp(self):
+        self.seed()
+        self.gp.install(self.profile)
+        # "Close and restart" was chosen, but GIMP stayed open (unsaved images) and was closed much later.
+        self.gp.PENDING.write_text(json.dumps({'mode': 'full', 'restart': True,
+                                               'requested': '2000-01-01T00:00:00'}), encoding='utf-8')
+        launcher = mock.Mock(return_value=True)
+        self.assertIn('pełny', self.apply(launch=launcher))
+        launcher.assert_not_called()
+
     def test_invalid_pending_file_is_ignored(self):
         self.gp.PENDING.write_text('{"mode": "weird"}', encoding='utf-8')
         self.assertIsNone(self.gp.pending_mode())

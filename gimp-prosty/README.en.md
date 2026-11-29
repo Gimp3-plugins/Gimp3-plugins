@@ -12,7 +12,7 @@ GIMP 3.2.8.
 
 1. Install GIMP 3 (per-user or for all users – both are detected).
 2. Start GIMP once and close it (so the backup contains your current layout).
-3. Download **gimp-prosty-1.0.0-windows.zip** from the [release](../../../releases/tag/gimp-prosty-v1.0.0), extract it
+3. Download **gimp-prosty-1.0.1-windows.zip** from the [release](../../../releases/tag/gimp-prosty-v1.0.1), extract it
    to a permanent folder and run **Zainstaluj prosty interfejs.cmd** ("install the simple interface").
 4. Start GIMP – the panel opens by itself.
 
@@ -42,8 +42,7 @@ item again brings the open panel to the front instead of opening a second one.
   works on a copy, so the project is never flattened.
 - **Many photos at once** – "Process a folder…": shrinks the longer side (never enlarges) and exports every image in a
   folder. Originals are not changed, existing files are never overwritten, and it can be stopped.
-- **Interface** – switch between the simple and the full GIMP layout; the change is applied automatically after GIMP
-  closes and can be cancelled.
+- **Interface** – switch between the simple and the full GIMP layout. GIMP can only change its layout while it is closed, so the panel asks: **"Close and restart GIMP"** (GIMP closes – asking about unsaved images – and starts again right away with the new layout) or **"When I close GIMP"** (applied the next time you close GIMP). A planned change can be cancelled; cancelling asks for confirmation.
 
 Every image change can be undone with Ctrl+Z in the GIMP window. Problems (for example no selected layer) are explained
 in the panel's bottom line.
@@ -82,7 +81,7 @@ python run_batch.py smoke_test.py      # result: test-results.json
 python build_zip.py
 ```
 
-Version 1.0.0 passed 24 unit tests and 18 integration tests in GIMP 3.2.8 on Windows, plus a manual check of GIMP
+Version 1.0.1 passed 24 unit tests and 18 integration tests in GIMP 3.2.8 on Windows, plus a manual check of GIMP
 starting with the panel. Linux, macOS and GIMP 3.0 have not been tested.
 
 License: **GNU GPL v3 or later** ([LICENSE](../LICENSE)). GIMP's translations are read from the local installation and

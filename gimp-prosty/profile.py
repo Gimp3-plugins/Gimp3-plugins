@@ -273,11 +273,14 @@ def restore(profile=None):
 
 # --- deferred switch requested from the panel ------------------------------------------------
 
-def schedule(mode):
-    """Called by the panel (inside GIMP): apply `mode` after GIMP exits."""
+RESTART_WINDOW = 120  # seconds: restart GIMP only if it closed soon after "close and restart"
+
+
+def schedule(mode, restart=False):
+    """Called by the panel (inside GIMP): apply `mode` after GIMP exits (and start GIMP again if `restart`)."""
     if mode not in ('simple', 'full'):
         raise ValueError(mode)
-    request = {'mode': mode, 'requested': datetime.datetime.now().isoformat()}
+    request = {'mode': mode, 'restart': bool(restart), 'requested': datetime.datetime.now().isoformat()}
     write(PENDING, json.dumps(request))
     flags = 0
     if os.name == 'nt':
@@ -339,8 +342,32 @@ def acquire_lock(stale_after=600):
         return None
 
 
-def apply_pending(wait=True, timeout=24 * 3600, poll=3.0, settle=2.0, running=gimp_running):
-    """Wait for GIMP to exit, then apply the pending mode once. Returns a message or None."""
+def start_gimp():
+    bin_dir = find_gimp_bin()
+    if bin_dir is None:
+        return False
+    flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0
+    subprocess.Popen([str(bin_dir / 'gimp-3.exe')], cwd=str(Path.home()), close_fds=True, creationflags=flags,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return True
+
+
+def restart_requested(data):
+    """True for "close and restart" when GIMP closed soon after the request (not hours later)."""
+    if not data.get('restart'):
+        return False
+    try:
+        requested = datetime.datetime.fromisoformat(data['requested'])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (datetime.datetime.now() - requested).total_seconds() <= RESTART_WINDOW
+
+
+def apply_pending(wait=True, timeout=24 * 3600, poll=3.0, settle=2.0, running=gimp_running, launch=None):
+    """Wait for GIMP to exit, then apply the pending mode once.
+
+    Returns the message to show, or None (nothing applied, or GIMP was started again and shows the result).
+    """
     deadline = time.monotonic() + timeout
     while wait and running():
         if time.monotonic() > deadline or not PENDING.exists():
@@ -355,9 +382,10 @@ def apply_pending(wait=True, timeout=24 * 3600, poll=3.0, settle=2.0, running=gi
     if lock is None:
         return None  # another helper is applying it
     try:
-        mode = pending_mode()
-        if mode is None:
+        data = read_pending()
+        if data is None:
             return None
+        mode = data['mode']
         if mode == 'simple':
             install()
             message = 'Włączono prosty interfejs GIMP. Zmiana będzie widoczna po uruchomieniu GIMP-a.'
@@ -367,6 +395,8 @@ def apply_pending(wait=True, timeout=24 * 3600, poll=3.0, settle=2.0, running=gi
         else:
             message = 'Pełny interfejs GIMP jest już aktywny.'
         cancel_pending()
+        if restart_requested(data) and (launch or start_gimp)():
+            return None
         return message
     finally:
         os.close(lock)

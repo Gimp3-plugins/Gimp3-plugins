@@ -12,7 +12,7 @@ Sprawdzone z GIMP 3.2.8.
 
 1. Zainstaluj GIMP 3 (dla bieżącego użytkownika albo dla wszystkich – oba warianty są wykrywane).
 2. Uruchom GIMP-a raz i zamknij go (wtedy kopia zapasowa obejmie Twój dotychczasowy układ).
-3. Pobierz **gimp-prosty-1.0.0-windows.zip** z [wydania](../../../releases/tag/gimp-prosty-v1.0.0), rozpakuj w stałym
+3. Pobierz **gimp-prosty-1.0.1-windows.zip** z [wydania](../../../releases/tag/gimp-prosty-v1.0.1), rozpakuj w stałym
    miejscu i uruchom **Zainstaluj prosty interfejs.cmd**.
 4. Uruchom GIMP-a – panel otworzy się sam.
 
@@ -44,8 +44,7 @@ Drugie kliknięcie w menu nie otwiera kolejnego panelu, tylko wysuwa istniejący
   eksport korzysta z kopii obrazu, więc projekt nie jest spłaszczany.
 - **Wiele zdjęć naraz** – „Przetwórz folder…”: zmniejsza dłuższy bok (nigdy nie powiększa) i eksportuje wszystkie
   obrazy z folderu. Oryginały się nie zmieniają, istniejące pliki nie są nadpisywane, można przerwać w trakcie.
-- **Interfejs** – przełączanie między prostym a pełnym układem GIMP-a; zmiana wykonuje się sama po zamknięciu GIMP-a
-  i można ją anulować.
+- **Interfejs** – przełączanie między prostym a pełnym układem GIMP-a. GIMP zmienia układ tylko wtedy, gdy jest zamknięty, więc panel pyta: **„Zamknij i uruchom ponownie”** (GIMP zamknie się – zapyta o niezapisane obrazy – i uruchomi się od razu z nowym układem) albo **„Po zamknięciu GIMP-a”** (zmiana nastąpi przy najbliższym zamknięciu). Zaplanowaną zmianę można anulować; anulowanie wymaga potwierdzenia.
 
 Każdą zmianę obrazu cofniesz przez Ctrl+Z w oknie GIMP-a. Błędy (np. brak zaznaczonej warstwy) są opisane w dolnej
 linii panelu.
@@ -84,7 +83,7 @@ python run_batch.py smoke_test.py      # wynik: test-results.json
 python build_zip.py
 ```
 
-Wersja 1.0.0 przeszła 24 testy jednostkowe i 18 testów integracyjnych w GIMP 3.2.8 na Windows, a także ręczną
+Wersja 1.0.1 przeszła 24 testy jednostkowe i 18 testów integracyjnych w GIMP 3.2.8 na Windows, a także ręczną
 weryfikację startu GIMP-a z panelem. Linux, macOS i GIMP 3.0 nie były testowane.
 
 Licencja: **GNU GPL v3 lub nowsza** ([LICENSE](../LICENSE)). Tłumaczenia GIMP-a są odczytywane z lokalnej instalacji

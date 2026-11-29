@@ -90,10 +90,15 @@ MESSAGES = {
                        'pl': 'Prosty układ zostanie włączony po zamknięciu GIMP-a.'},
     'cancel_pending': {'en': 'Cancel the planned change', 'pl': 'Anuluj zaplanowaną zmianę'},
     'pending_cancelled': {'en': 'The planned change was cancelled.', 'pl': 'Anulowano zaplanowaną zmianę.'},
-    'confirm_switch': {'en': 'GIMP can only change its layout while closed. The change will be made automatically '
-                             'when you close GIMP. Continue?',
-                       'pl': 'GIMP zmienia układ tylko wtedy, gdy jest zamknięty. Zmiana zostanie wprowadzona '
-                             'automatycznie po zamknięciu GIMP-a. Kontynuować?'},
+    'confirm_switch': {'en': 'GIMP can only change its layout while it is closed.\n\n'
+                             'Close GIMP now and start it again with the new layout? '
+                             'If you have unsaved images, GIMP will ask about them first.',
+                       'pl': 'GIMP zmienia układ tylko wtedy, gdy jest zamknięty.\n\n'
+                             'Zamknąć GIMP-a teraz i uruchomić go ponownie z nowym układem? '
+                             'Jeśli masz niezapisane obrazy, GIMP najpierw o nie zapyta.'},
+    'switch_now': {'en': 'Close and restart GIMP', 'pl': 'Zamknij i uruchom ponownie'},
+    'switch_later': {'en': 'When I close GIMP', 'pl': 'Po zamknięciu GIMP-a'},
+    'confirm_cancel': {'en': 'Cancel the planned layout change?', 'pl': 'Anulować zaplanowaną zmianę układu?'},
     'mode_unavailable': {'en': 'Layout switching is available after installing with “Zainstaluj prosty interfejs.cmd”.',
                          'pl': 'Przełączanie układu działa po instalacji przez „Zainstaluj prosty interfejs.cmd”.'},
     'help': {'en': 'Crop tool: Shift+C, confirm with Enter\nText: T\nUndo: Ctrl+Z, redo: Ctrl+Y\n'
@@ -964,16 +969,39 @@ class SimplePanel:
         if tool is None:
             raise UserMessage(t('mode_unavailable'))
         if tool.pending_mode():
+            # The same button cancels; ask first so a second "did it work?" click cannot undo the switch.
+            if not self.confirm(t('confirm_cancel')):
+                return
             tool.cancel_pending()
             self.update_mode()
             self.set_status(t('pending_cancelled'))
             return
         target = 'full' if tool.current_mode() == 'simple' else 'simple'
-        if not self.confirm(t('confirm_switch')):
+        choice = self.ask_switch()
+        if choice is None:
             return
-        tool.schedule(target)
+        tool.schedule(target, restart=choice == 'now')
         self.update_mode()
         self.set_status(t('pending_' + target))
+        if choice == 'now':
+            self.quit_gimp()
+
+    def ask_switch(self):
+        """'now' (close and restart GIMP), 'later' (when GIMP is closed) or None (cancelled)."""
+        dialog = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                   buttons=Gtk.ButtonsType.NONE, text=t('confirm_switch'))
+        dialog.add_buttons(_('_Cancel'), Gtk.ResponseType.CANCEL, t('switch_later'), 1, t('switch_now'), 2)
+        dialog.set_default_response(2)
+        response = dialog.run()
+        dialog.destroy()
+        return {2: 'now', 1: 'later'}.get(response)
+
+    def quit_gimp(self):
+        """Ask GIMP to quit normally; GIMP itself asks about unsaved images (and may be cancelled)."""
+        proc = Gimp.get_pdb().lookup_procedure('gimp-quit')
+        config = proc.create_config()
+        config.set_property('force', False)
+        proc.run(config)
 
     # many images at once
     def batch(self):

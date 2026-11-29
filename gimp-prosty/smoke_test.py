@@ -355,26 +355,39 @@ def _():
         def pending_mode(self):
             return self.pending
 
-        def schedule(self, mode):
-            self.scheduled.append(mode)
+        def schedule(self, mode, restart=False):
+            self.scheduled.append((mode, restart))
             self.pending = mode
 
         def cancel_pending(self):
             self.pending = None
     fake = FakeProfile()
     panel.profile_tool = fake  # never schedule a real change from a test
+    quits = []
+    panel.quit_gimp = lambda: quits.append(True)  # never close the test GIMP
     panel.update_mode()
     assert 'prosty' in panel.mode_label.get_text() and 'pełny' in panel.mode_button.get_label()
-    panel.confirm = lambda text: False
+    panel.ask_switch = lambda: None  # dialog cancelled
     panel.toggle_mode()
-    assert fake.scheduled == []
-    panel.confirm = lambda text: True
+    assert fake.scheduled == [] and not quits
+    panel.ask_switch = lambda: 'later'
     panel.toggle_mode()
-    assert fake.scheduled == ['full']
+    assert fake.scheduled == [('full', False)] and not quits
     assert 'po zamknięciu' in panel.mode_label.get_text()
     assert 'Anuluj' in panel.mode_button.get_label()
+    # A second click on the same button must not silently cancel the planned switch.
+    panel.confirm = lambda text: False
+    panel.toggle_mode()
+    assert fake.pending == 'full', 'cancelling needs confirmation'
+    panel.confirm = lambda text: True
     panel.toggle_mode()
     assert fake.pending is None and 'Anulowano' in panel.status.get_text()
+    panel.ask_switch = lambda: 'now'
+    panel.toggle_mode()
+    assert fake.scheduled[-1] == ('full', True) and quits == [True], 'close and restart GIMP right away'
+    fake.pending = None
+    proc = Gimp.get_pdb().lookup_procedure('gimp-quit')
+    assert proc is not None and proc.create_config().find_property('force')
     panel.profile_tool = None
     panel.update_mode()
     assert not panel.mode_button.get_visible()
