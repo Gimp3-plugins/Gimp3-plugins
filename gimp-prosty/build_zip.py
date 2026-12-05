@@ -3,8 +3,9 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-FILES = ('gimp-prosty/gimp-prosty.py', 'profile.py', 'launch.py', 'README.md',
-         'Uruchom GIMP Prosty.vbs', 'Zainstaluj prosty interfejs.cmd', 'Przywróć poprzedni interfejs.cmd')
+PLUGIN = tuple(sorted(f'gimp-prosty/{p.name}' for p in (ROOT / 'gimp-prosty').glob('*.py')))
+FILES = PLUGIN + ('profile.py', 'launch.py', 'README.md', 'README.en.md', 'docs/screenshot.png',
+                  'Uruchom GIMP Prosty.vbs', 'Zainstaluj prosty interfejs.cmd', 'Przywróć poprzedni interfejs.cmd')
 
 
 def main():

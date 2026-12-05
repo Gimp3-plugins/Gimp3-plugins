@@ -1,6 +1,5 @@
 """Run a Python script inside a disposable GIMP profile: python run_batch.py smoke_test.py"""
 import importlib.util
-import json
 import os
 from pathlib import Path
 import shutil
@@ -21,12 +20,12 @@ def main():
     # Always test the current plug-in source, never a stale copy.
     target = TEST_PROFILE / 'plug-ins' / 'gimp-prosty'
     target.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / 'gimp-prosty' / 'gimp-prosty.py', target / 'gimp-prosty.py')
+    for source in (ROOT / 'gimp-prosty').glob('*.py'):
+        shutil.copy2(source, target / source.name)
     (target / 'gimp-prosty.json').unlink(missing_ok=True)  # left by an earlier test version
-    (TEST_PROFILE / 'gimp-prosty-project.json').write_text(json.dumps({'project': str(ROOT)}), encoding='utf-8')
     script = str(Path(sys.argv[1]).resolve()).replace('\\', '/')
     command = f"exec(compile(open({script!r}, encoding='utf-8').read(), {script!r}, 'exec'))"
-    args = [str(bin_dir / 'gimp-console-3.exe'), '--new-instance', '--no-data', '--no-fonts', '--no-splash',
+    args = [str(bin_dir / 'gimp-console-3.exe'), '--new-instance', '--no-data', '--no-splash',
             '--quit', '--batch-interpreter=python-fu-eval', '-b', command]
     env = dict(os.environ, GIMP3_DIRECTORY=str(TEST_PROFILE), GIMP_PROSTY_ROOT=str(ROOT),
                LANGUAGE='pl', LANG='pl_PL.UTF-8')
