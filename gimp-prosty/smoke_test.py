@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import traceback
 from gi.repository import Gimp, GLib
 
@@ -340,29 +341,250 @@ def _():
     assert len(Gimp.get_images()) == before, 'batch must not leak images'
 
 
+def write_rotated_jpeg(path, width=40, height=20):
+    """A JPEG stored lying on its side with EXIF orientation 6, as phones write portrait photos."""
+    image = new_image(width, height)
+    module.export_image(image, path, 'jpg', 90)
+    image.delete()
+    data = path.read_bytes()
+    tiff = b'II*\x00' + struct.pack('<IHHHIHHI', 8, 1, 0x112, 3, 1, 6, 0, 0)
+    segment = b'Exif\x00\x00' + tiff
+    path.write_bytes(data[:2] + b'\xff\xe1' + struct.pack('>H', len(segment) + 2) + segment + data[2:])
+
+
+def size_of(path):
+    image = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, module.Gio.File.new_for_path(str(path)))
+    try:
+        return image.get_width(), image.get_height()
+    finally:
+        image.delete()
+
+
+@check('exif_orientation_applied_on_open_and_batch')
+def _():
+    folder = output / 'exif'
+    folder.mkdir()
+    write_rotated_jpeg(folder / 'phone.jpg')
+    image = module.load_image(folder / 'phone.jpg')
+    assert (image.get_width(), image.get_height()) == (20, 40), (image.get_width(), image.get_height())
+    image.delete()
+    done, errors = module.batch_process([folder / 'phone.jpg'], folder / 'out', 'jpg', 90, 0)
+    assert done == 1 and not errors, errors
+    assert size_of(folder / 'out' / 'phone.jpg') == (20, 40), size_of(folder / 'out' / 'phone.jpg')
+
+
+@check('batch_unwritable_target_is_a_message')
+def _():
+    blocker = output / 'blocker'
+    blocker.write_text('a file where a folder should be', encoding='utf-8')
+    try:
+        module.batch_process([], blocker / 'sub', 'jpg', 80, 0)
+        raise AssertionError('must fail')
+    except module.UserMessage as exc:
+        assert 'folder' in str(exc).lower(), str(exc)
+    try:
+        module.batch_files(output / 'does-not-exist')
+        raise AssertionError('must fail')
+    except module.UserMessage:
+        pass
+
+
+def pixel(layer, x=2, y=2):
+    return tuple(layer.get_pixel(x, y).get_rgba())
+
+
+def grey_image(width=60, height=40):
+    image = new_image(width, height)
+    Gimp.context_set_foreground(module.Gegl.Color.new('#808080'))
+    image.get_layers()[0].edit_fill(Gimp.FillType.FOREGROUND)
+    return image
+
+
+@check('inscribed_size_and_names')
+def _():
+    m = module
+    assert m.inscribed_size(400, 300, 0) == (400, 300)
+    assert m.inscribed_size(400, 300, 90) == (300, 400)
+    w, h = m.inscribed_size(400, 300, 5)
+    assert 350 < w < 400 and 250 < h < 300, (w, h)
+    assert m.inscribed_size(400, 300, -5) == (w, h)
+    assert m.output_name('', 'foto', 0, 5) == 'foto'
+    assert m.output_name('{name}-web', 'foto', 0, 5) == 'foto-web'
+    assert m.output_name('wakacje-{n}', 'foto', 4, 5) == 'wakacje-005'
+    assert m.output_name('a/b:{n}', 'foto', 0, 1500) == 'a_b_0001'
+
+
+@check('straighten_and_crop_to_selection')
+def _():
+    image = new_image(400, 300)
+    try:
+        module.straighten(image, 5, crop=True)
+        assert (image.get_width(), image.get_height()) == module.inscribed_size(400, 300, 5)
+        layer = image.get_layers()[0]
+        _ok, ox, oy = layer.get_offsets()
+        for x, y in ((1, 1), (image.get_width() - 2, image.get_height() - 2)):
+            assert pixel(layer, x - ox, y - oy)[3] > 0.9, 'no empty corners'
+        size = (image.get_width(), image.get_height())
+        module.straighten(image, 10, crop=False)
+        assert image.get_width() > size[0] and image.get_height() > size[1]
+        try:
+            module.crop_to_selection(image)
+            raise AssertionError('needs a selection')
+        except module.UserMessage:
+            pass
+        image.select_rectangle(Gimp.ChannelOps.REPLACE, 10, 20, 100, 50)
+        module.crop_to_selection(image)
+        assert (image.get_width(), image.get_height()) == (100, 50)
+    finally:
+        image.delete()
+
+
+@check('saturation_temperature_blur')
+def _():
+    image = grey_image()
+    try:
+        layer = image.get_layers()[0]
+        module.adjust_colors(layer, saturation=0, warmth=60)
+        r, g, b, a = pixel(layer)
+        assert r > b + 0.02, ('warmer means more red', r, b)
+        module.adjust_colors(layer, saturation=-100, warmth=0)
+        r, g, b, a = pixel(layer)
+        assert abs(r - b) < 0.02, ('no saturation', r, g, b)
+        Gimp.context_set_default_colors()
+        image.select_rectangle(Gimp.ChannelOps.REPLACE, 0, 0, 30, 40)
+        layer.edit_fill(Gimp.FillType.FOREGROUND)
+        Gimp.Selection.none(image)
+        before = pixel(layer, 31, 20)
+        module.blur(layer, 6)
+        assert pixel(layer, 31, 20)[0] < before[0] - 0.05
+    finally:
+        image.delete()
+
+
+@check('background_removal')
+def _():
+    for keep, expected in ((False, (False, True)), (True, (True, False))):
+        image = new_image(40, 40)
+        try:
+            layer = image.get_layers()[0]
+            try:
+                module.remove_background(image, layer, keep)
+                raise AssertionError('needs a selection')
+            except module.UserMessage:
+                pass
+            image.select_rectangle(Gimp.ChannelOps.REPLACE, 0, 0, 20, 40)
+            module.remove_background(image, layer, keep, feather=0)
+            visible = (pixel(layer, 5, 5)[3] > 0.5, pixel(layer, 35, 5)[3] > 0.5)
+            assert visible == expected, (keep, visible)
+            assert Gimp.Selection.bounds(image).x2 == 20, 'selection stays'
+            assert not image.get_channels()
+        finally:
+            image.delete()
+
+
+@check('watermark_text_and_logo')
+def _():
+    image = grey_image(600, 400)
+    try:
+        layer = module.add_watermark(image, {'text': 'Test', 'position': 'br', 'size': 30, 'opacity': 80})
+        _ok, x, y = layer.get_offsets()
+        assert 150 <= layer.get_width() <= 210, layer.get_width()
+        assert x + layer.get_width() <= 600 and x > 300 and y > 200, (x, y)
+        assert round(layer.get_opacity()) == 80
+        logo = new_image(100, 50)
+        module.export_image(logo, output / 'logo.png', 'png')
+        logo.delete()
+        mark = module.add_watermark(image, {'logo': str(output / 'logo.png'), 'position': 'tl', 'size': 10})
+        assert (mark.get_width(), mark.get_height()) == (60, 30), (mark.get_width(), mark.get_height())
+        assert mark.get_offsets()[1] < 20
+        for bad in ({}, {'logo': str(output / 'missing.png')}):
+            try:
+                module.add_watermark(image, bad)
+                raise AssertionError(bad)
+            except module.UserMessage:
+                pass
+    finally:
+        image.delete()
+
+
+@check('strip_metadata_presets_and_batch_options')
+def _():
+    folder = output / 'meta'
+    folder.mkdir()
+    write_rotated_jpeg(folder / 'phone.jpg', 3000, 2000)
+    image = module.load_image(folder / 'phone.jpg')
+    try:
+        module.export_image(image, folder / 'keep.jpg', 'jpg', 90)
+        module.export_image(image, folder / 'clean.jpg', 'jpg', 90, strip=True)
+        assert b'Exif\x00' in (folder / 'keep.jpg').read_bytes()
+        assert b'Exif\x00' not in (folder / 'clean.jpg').read_bytes()
+        for key, size in (('instagram', (1080, 1350)), ('square', (1080, 1080)), ('email', (853, 1280))):
+            target = folder / f'{key}.jpg'
+            module.export_preset(image, key, target)
+            assert size_of(target) == size, (key, size_of(target))
+        assert (image.get_width(), image.get_height()) == (2000, 3000), 'the original image is untouched'
+    finally:
+        image.delete()
+    before = len(Gimp.get_images())
+    done, errors = module.batch_process([folder / 'phone.jpg'], folder / 'out', 'jpg', 80, 300, pattern='trip-{n}',
+                                        strip=True, watermark={'text': 'Test', 'size': 30})
+    assert done == 1 and not errors, errors
+    assert len(Gimp.get_images()) == before
+    result = folder / 'out' / 'trip-001.jpg'
+    assert b'Exif\x00' not in result.read_bytes() and size_of(result) == (200, 300)
+
+
+@check('tool_names')
+def _():
+    for name in module.gp_layout.ALL_TOOLS:
+        assert module.tool_label(name) != name, name
+
+
+@check('feature_dialogs_open_and_cancel')
+def _():
+    panel = state['panel']
+    image = new_image(40, 30)
+    run, seen = module.Gtk.Dialog.run, []
+    module.Gtk.Dialog.run = lambda dialog: seen.append(dialog.get_title()) or module.Gtk.ResponseType.CANCEL
+    try:
+        panel.poll()
+        panel.image = image
+        image.select_rectangle(Gimp.ChannelOps.REPLACE, 0, 0, 10, 10)
+        for action in (panel.straighten_dialog, panel.colors_dialog, panel.blur_dialog, panel.background_dialog,
+                       panel.watermark_dialog, panel.preset_dialog, panel.choose_tools, panel.batch,
+                       panel.resize, panel.brightness_contrast):
+            action()
+        assert len(seen) == 10, seen
+    finally:
+        module.Gtk.Dialog.run = run
+        image.delete()
+        panel.poll()
+
+
 @check('interface_mode_switch')
 def _():
     panel = state['panel']
-    real = module.load_profile_module()
-    assert real is not None and real.current_mode() in ('simple', 'full')
+    assert panel.layout is module.gp_layout
+    assert module.gp_layout.current_mode(panel.profile) in ('simple', 'full')
 
     class FakeProfile:
         mode, pending, scheduled = 'simple', None, []
 
-        def current_mode(self):
+        def current_mode(self, profile):
             return self.mode
 
-        def pending_mode(self):
+        def pending_mode(self, profile):
             return self.pending
 
-        def schedule(self, mode, restart=False):
+        def schedule(self, mode, restart=False, profile=None, tools=None):
             self.scheduled.append((mode, restart))
+            self.tools = tools
             self.pending = mode
 
-        def cancel_pending(self):
+        def cancel_pending(self, profile):
             self.pending = None
     fake = FakeProfile()
-    panel.profile_tool = fake  # never schedule a real change from a test
+    panel.layout = fake  # never schedule a real change from a test
     quits = []
     panel.quit_gimp = lambda: quits.append(True)  # never close the test GIMP
     panel.update_mode()
@@ -386,9 +608,16 @@ def _():
     panel.toggle_mode()
     assert fake.scheduled[-1] == ('full', True) and quits == [True], 'close and restart GIMP right away'
     fake.pending = None
+    panel.ask_switch = lambda: 'later'
+    panel.request_layout('simple', tools=['crop', 'text'])
+    assert fake.scheduled[-1] == ('simple', False) and fake.tools == ['crop', 'text']
+    fake.pending = None
+    panel.repair_layout()
+    assert fake.scheduled[-1] == ('default', False) and 'domyślny' in panel.mode_label.get_text().lower()
+    fake.pending = None
     proc = Gimp.get_pdb().lookup_procedure('gimp-quit')
     assert proc is not None and proc.create_config().find_property('force')
-    panel.profile_tool = None
+    panel.layout = None
     panel.update_mode()
     assert not panel.mode_button.get_visible()
     assert panel.autostart.get_active() == module.autostart_enabled()

@@ -12,8 +12,8 @@ Sprawdzone z GIMP 3.2.8.
 
 1. Zainstaluj GIMP 3 (dla bieżącego użytkownika albo dla wszystkich – oba warianty są wykrywane).
 2. Uruchom GIMP-a raz i zamknij go (wtedy kopia zapasowa obejmie Twój dotychczasowy układ).
-3. Pobierz **gimp-prosty-1.0.1-windows.zip** z [wydania](../../../releases/tag/gimp-prosty-v1.0.1), rozpakuj w stałym
-   miejscu i uruchom **Zainstaluj prosty interfejs.cmd**.
+3. Pobierz **gimp-prosty-1.1.0-windows.zip** z [wydania](https://github.com/Gimp3-plugins/Gimp3-plugins/releases/tag/gimp-prosty-v1.1.0), rozpakuj
+   i uruchom **Zainstaluj prosty interfejs.cmd**.
 4. Uruchom GIMP-a – panel otworzy się sam.
 
 Instalator działa tylko przy zamkniętym GIMP-ie i zmienia wyłącznie profil bieżącego użytkownika
@@ -22,8 +22,11 @@ Instalator działa tylko przy zamkniętym GIMP-ie i zmienia wyłącznie profil b
 
 ## Co się zmienia w GIMP-ie
 
-- Osiem widocznych narzędzi: przesuwanie, zaznaczenie prostokątne, kadrowanie, pędzel, gumka, tekst, powiększanie
-  i pipeta. Pozostałe są w menu **Narzędzia**, panele w menu **Okna**.
+- Siedemnaście podstawowych narzędzi: przesuwanie, zaznaczanie prostokątne, eliptyczne, odręczne i rozmyte (różdżka),
+  kadrowanie, przekształcanie ujednolicone (obrót, skala), wypełnianie kubełkiem, gradient, pędzel, ołówek, gumka,
+  klonowanie, łatka, tekst, pipeta i powiększanie. Pozostałe są w menu **Narzędzia**, panele w menu **Okna**.
+- Zestaw narzędzi zmienisz w panelu: **Wybierz narzędzia przybornika…**. Twoje zmiany układu są zapamiętywane przy
+  przełączaniu trybów i ponownej instalacji.
 - Większe ikony i tekst. Po lewej opcje narzędzia i historia cofania, po prawej warstwy. Tab ukrywa/pokazuje boczne
   panele.
 
@@ -34,17 +37,24 @@ starcie GIMP-a, niezależnie od sposobu uruchomienia, gdy pojawi się główne o
 przy starcie GIMP-a” w sekcji Interfejs; wtedy panel otworzysz z menu **Narzędzia → GIMP Prosty…** (ostatnia pozycja).
 Drugie kliknięcie w menu nie otwiera kolejnego panelu, tylko wysuwa istniejący.
 
-- **Obrazy** – otwieranie plików; lista obrazów odświeża się sama. `*` oznacza niezapisane zmiany.
-- **Obraz** – skalowanie z zachowaniem proporcji: dłuższy bok, szerokość, wysokość albo procent, szybkie rozmiary
-  1920/1280/1080 px i 50 %, podgląd wyniku; obrót o 90°, odbicie.
-- **Kadrowanie · Proporcje** – jednym kliknięciem 1:1, 4:5, 3:2, 16:9 (wyśrodkowane); „Pionowo” zamienia na 5:4, 2:3,
-  9:16.
-- **Kolory** – automatyczny kontrast, jasność i kontrast, czarno-białe, wyostrzanie (na zaznaczonej warstwie).
-- **Zapis** – XCF oraz eksport PNG/JPG/WebP z suwakiem jakości. Domyślny folder i nazwa pochodzą z pliku źródłowego;
-  eksport korzysta z kopii obrazu, więc projekt nie jest spłaszczany.
-- **Wiele zdjęć naraz** – „Przetwórz folder…”: zmniejsza dłuższy bok (nigdy nie powiększa) i eksportuje wszystkie
-  obrazy z folderu. Oryginały się nie zmieniają, istniejące pliki nie są nadpisywane, można przerwać w trakcie.
-- **Interfejs** – przełączanie między prostym a pełnym układem GIMP-a. GIMP zmienia układ tylko wtedy, gdy jest zamknięty, więc panel pyta: **„Zamknij i uruchom ponownie”** (GIMP zamknie się – zapyta o niezapisane obrazy – i uruchomi się od razu z nowym układem) albo **„Po zamknięciu GIMP-a”** (zmiana nastąpi przy najbliższym zamknięciu). Zaplanowaną zmianę można anulować; anulowanie wymaga potwierdzenia.
+- **Obrazy** – otwieranie plików; zdjęcia z telefonu są obracane zgodnie z zapisaną orientacją. Lista obrazów
+  odświeża się sama, wybrany obraz jest wypisany pogrubieniem, `*` oznacza niezapisane zmiany.
+- **Obraz** – skalowanie z zachowaniem proporcji (dłuższy bok, szerokość, wysokość, procent, szybkie rozmiary), obrót
+  o 90°, odbicie w poziomie i pionie, prostowanie o dowolny kąt (z przycięciem pustych rogów).
+- **Kadrowanie** – jednym kliknięciem 1:1, 4:5, 3:2, 16:9 (wyśrodkowane), „Pionowo” zamienia boki; kadrowanie do
+  zaznaczenia.
+- **Kolory** – automatyczny kontrast, jasność i kontrast, czarno-białe, wyostrzanie, nasycenie i temperatura, rozmycie
+  (na zaznaczonej warstwie).
+- **Dodatki** – przezroczyste tło na podstawie zaznaczenia; znak wodny lub podpis (tekst albo logo; położenie, kolor,
+  wielkość, krycie).
+- **Zapis** – XCF; eksport PNG/JPG/WebP z suwakiem jakości; **Eksportuj do…** (Instagram, relacja, Facebook, e-mail,
+  strona WWW). Można usunąć dane o lokalizacji i aparacie. Eksport korzysta z kopii obrazu.
+- **Wiele zdjęć naraz** – „Przetwórz folder…”: zmniejszanie (nigdy powiększanie), format i jakość, nazwy według wzorca
+  (`{name}`, `{n}`), znak wodny, usuwanie danych o lokalizacji. Oryginały się nie zmieniają, istniejące pliki nie są
+  nadpisywane, można przerwać między plikami.
+- **Interfejs** – przełączanie między prostym a pełnym układem, wybór narzędzi i przywracanie domyślnego układu
+  GIMP-a. GIMP zmienia układ tylko wtedy, gdy jest zamknięty, więc panel pyta: **„Zamknij i uruchom ponownie”** albo
+  **„Po zamknięciu GIMP-a”**. Zaplanowaną zmianę można anulować.
 
 Każdą zmianę obrazu cofniesz przez Ctrl+Z w oknie GIMP-a. Błędy (np. brak zaznaczonej warstwy) są opisane w dolnej
 linii panelu.
@@ -60,21 +70,27 @@ kierunek układu.
 
 Zamknij GIMP i uruchom **Przywróć poprzedni interfejs.cmd** (albo użyj przełącznika w panelu).
 
-- `sessionrc` i `toolrc` wracają z kopii w katalogu `backups`; pliki, których przed instalacją nie było, są usuwane.
-- W `gimprc` cofane są tylko wpisy zmienione przez instalator; inne preferencje ustawione w międzyczasie zostają.
-- Jeśli kopii brakuje, skrypt niczego nie zmienia i wyjaśnia dlaczego. Obrazy nigdy nie są zmieniane.
+- Stan i kopie zapasowe leżą w profilu GIMP-a (`%APPDATA%\GIMP\3.x\gimp-prosty-data`), osobno dla każdej wersji.
+  Pobrany folder można potem przenieść lub usunąć.
+- `sessionrc` i `toolrc` wracają z kopii; pliki, których przed instalacją nie było, są usuwane.
+- W `gimprc` cofane są tylko wpisy zmienione przez instalator.
+- Gdy kopia zaginęła, użyj w panelu **Przywróć domyślny układ GIMP-a…** albo polecenia `python profile.py repair`.
+  Obecne pliki trafiają najpierw do kopii.
 
-`python profile.py status` pokazuje aktualny tryb, zaplanowaną zmianę oraz wykryte ścieżki.
+`python profile.py status` pokazuje tryb, zaplanowaną zmianę, widoczne narzędzia i wykryte ścieżki.
 
 ## Dla programistów
 
 | Plik | Rola |
 |---|---|
-| `gimp-prosty/gimp-prosty.py` | wtyczka (GTK 3, libgimp 3): panel + procedura uruchamiana przy starcie GIMP-a |
-| `profile.py` | instalacja, przywracanie, zaplanowane przełączanie, wykrywanie GIMP-a |
+| `gimp-prosty/gimp-prosty.py` | punkt wejścia wtyczki |
+| `gimp-prosty/gp_panel.py`, `gp_dialogs.py` | panel i okna dialogowe (GTK 3) |
+| `gimp-prosty/gp_ops.py`, `gp_features.py` | operacje na obrazach, eksport, przetwarzanie folderu |
+| `gimp-prosty/gp_text.py`, `gp_win.py` | teksty i tłumaczenia; obsługa Windows |
+| `gimp-prosty/gp_layout.py` (`profile.py`) | instalacja, przywracanie, naprawa, zaplanowane przełączanie |
 | `launch.py`, `*.vbs`, `*.cmd` | uruchamianie dla użytkownika |
-| `tests/test_profile.py` | testy jednostkowe instalatora (bez GIMP-a) |
-| `smoke_test.py` + `run_batch.py` | testy integracyjne wewnątrz GIMP-a w osobnym profilu `test-profile` |
+| `tests/test_layout.py` | testy jednostkowe instalatora (bez GIMP-a) |
+| `smoke_test.py` + `run_batch.py` | testy integracyjne wewnątrz GIMP-a w profilu `test-profile` |
 | `build_zip.py` | buduje paczkę ZIP z aktualnych źródeł |
 
 ```
@@ -83,8 +99,8 @@ python run_batch.py smoke_test.py      # wynik: test-results.json
 python build_zip.py
 ```
 
-Wersja 1.0.1 przeszła 24 testy jednostkowe i 18 testów integracyjnych w GIMP 3.2.8 na Windows, a także ręczną
-weryfikację startu GIMP-a z panelem. Linux, macOS i GIMP 3.0 nie były testowane.
+Wersja 1.1.0 przeszła 33 testy jednostkowe i 28 testów integracyjnych w GIMP 3.2.8 na Windows. Linux, macOS i GIMP 3.0
+nie były testowane.
 
-Licencja: **GNU GPL v3 lub nowsza** ([LICENSE](../LICENSE)). Tłumaczenia GIMP-a są odczytywane z lokalnej instalacji
-i nie są dołączane do pakietu.
+Licencja: [GNU GPL v3 lub nowsza](https://www.gnu.org/licenses/gpl-3.0.html). Tłumaczenia GIMP-a są odczytywane
+z lokalnej instalacji i nie są dołączane do pakietu.

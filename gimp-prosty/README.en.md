@@ -12,8 +12,8 @@ GIMP 3.2.8.
 
 1. Install GIMP 3 (per-user or for all users – both are detected).
 2. Start GIMP once and close it (so the backup contains your current layout).
-3. Download **gimp-prosty-1.0.1-windows.zip** from the [release](../../../releases/tag/gimp-prosty-v1.0.1), extract it
-   to a permanent folder and run **Zainstaluj prosty interfejs.cmd** ("install the simple interface").
+3. Download **gimp-prosty-1.1.0-windows.zip** from the [release](https://github.com/Gimp3-plugins/Gimp3-plugins/releases/tag/gimp-prosty-v1.1.0), extract it and run **Zainstaluj prosty interfejs.cmd** ("install the
+   simple interface").
 4. Start GIMP – the panel opens by itself.
 
 The installer only runs while GIMP is closed and only changes the current user's profile (`%APPDATA%\GIMP\3.x`), never
@@ -22,8 +22,11 @@ with `GIMP3_DIRECTORY`.
 
 ## What changes in GIMP
 
-- Eight visible tools: move, rectangle select, crop, paintbrush, eraser, text, zoom and color picker. All others stay
-  in the **Tools** menu, all dialogs in **Windows**.
+- Seventeen basic tools: move; rectangle, ellipse, free and fuzzy select; crop; unified transform; bucket fill;
+  gradient; paintbrush; pencil; eraser; clone; heal; text; color picker; zoom. All others stay in the **Tools** menu,
+  all dialogs in **Windows**.
+- Change the set in the panel with **Choose toolbox tools…**. Your layout changes are kept across mode switches and
+  reinstalls.
 - Larger icons and text. Tool options and undo history on the left, layers on the right. Tab hides/shows the docks.
 
 ## The panel ("Tools → GIMP Prosty…")
@@ -33,16 +36,18 @@ every time GIMP starts, however GIMP is launched, once the main window is up. Tu
 GIMP starts" in the Interface section; then open it from **Tools → GIMP Prosty…** (the last item). Choosing the menu
 item again brings the open panel to the front instead of opening a second one.
 
-- **Images** – open files; the image list updates itself. `*` marks unsaved changes.
-- **Image** – scale keeping proportions by longer side, width, height or percent, quick sizes 1920/1280/1080 px and
-  50 %, with a result preview; rotate by 90°, flip.
-- **Crop · Aspect ratio** – one click for 1:1, 4:5, 3:2, 16:9 (centred); "Portrait" switches to 5:4, 2:3, 9:16.
-- **Colors** – automatic contrast, brightness-contrast, black and white, sharpen (on the selected layer).
-- **Save** – XCF and PNG/JPG/WebP export with a quality slider. Folder and name default to the source file; export
-  works on a copy, so the project is never flattened.
-- **Many photos at once** – "Process a folder…": shrinks the longer side (never enlarges) and exports every image in a
-  folder. Originals are not changed, existing files are never overwritten, and it can be stopped.
-- **Interface** – switch between the simple and the full GIMP layout. GIMP can only change its layout while it is closed, so the panel asks: **"Close and restart GIMP"** (GIMP closes – asking about unsaved images – and starts again right away with the new layout) or **"When I close GIMP"** (applied the next time you close GIMP). A planned change can be cancelled; cancelling asks for confirmation.
+- **Images** – open files; phone photos are turned upright. The list updates itself, the selected image is shown in
+  bold, `*` marks unsaved changes.
+- **Image** – scale keeping proportions, rotate by 90°, flip both ways, straighten by any angle (trimming empty corners).
+- **Crop** – 1:1, 4:5, 3:2, 16:9 in one click, "Portrait" swaps sides; crop to selection.
+- **Colors** – auto contrast, brightness-contrast, black and white, sharpen, saturation and temperature, blur.
+- **Extras** – transparent background from a selection; text or logo watermark.
+- **Save** – XCF; PNG/JPG/WebP export; **Export for…** (Instagram, story, Facebook, e-mail, web). Location and camera
+  data can be removed.
+- **Many photos at once** – resize, convert, rename by pattern (`{name}`, `{n}`), watermark, remove location data.
+  Originals are never changed and files never overwritten.
+- **Interface** – switch simple/full layout, choose tools, restore GIMP's default layout. Applied after GIMP closes
+  (now with a restart, or later); a planned change can be cancelled.
 
 Every image change can be undone with Ctrl+Z in the GIMP window. Problems (for example no selected layer) are explained
 in the panel's bottom line.
@@ -55,25 +60,27 @@ are in Polish and English; other languages show them in English. Right-to-left l
 
 ## Back to the previous layout
 
-Close GIMP and run **Przywróć poprzedni interfejs.cmd** ("restore the previous interface"), or use the switch in the
-panel.
+Close GIMP and run **Przywróć poprzedni interfejs.cmd**, or use the switch in the panel.
 
-- `sessionrc` and `toolrc` come back from the copy in `backups`; files that did not exist before installing are removed.
-- In `gimprc` only the entries the installer changed are reverted; other preferences set in the meantime stay.
-- If the backup is missing, nothing is changed and the reason is shown. Images are never changed.
+- State and backups live in the GIMP profile (`%APPDATA%\GIMP\3.x\gimp-prosty-data`), one set per GIMP version, so the
+  downloaded folder may be moved or deleted.
+- `sessionrc` and `toolrc` come back from the backup; only the `gimprc` entries the installer changed are reverted.
+- If the backup is lost, use **Restore the default GIMP layout…** in the panel or `python profile.py repair`.
 
-`python profile.py status` shows the current mode, a planned switch and the detected paths.
+`python profile.py status` shows the mode, a planned switch, the visible tools and the detected paths.
 
 ## For developers
 
 | File | Purpose |
 |---|---|
-| `gimp-prosty/gimp-prosty.py` | the plug-in (GTK 3, libgimp 3): panel + procedure started with GIMP |
-| `profile.py` | install, restore, planned switching, GIMP detection |
-| `launch.py`, `*.vbs`, `*.cmd` | user launchers |
-| `tests/test_profile.py` | installer unit tests (no GIMP needed) |
+| `gimp-prosty/gimp-prosty.py` | plug-in entry point |
+| `gimp-prosty/gp_panel.py`, `gp_dialogs.py` | panel and dialogs (GTK 3) |
+| `gimp-prosty/gp_ops.py`, `gp_features.py` | image operations, export, batch |
+| `gimp-prosty/gp_text.py`, `gp_win.py` | texts and translations; Windows specifics |
+| `gimp-prosty/gp_layout.py` (`profile.py`) | install, restore, repair, planned switching |
+| `tests/test_layout.py` | installer unit tests (no GIMP needed) |
 | `smoke_test.py` + `run_batch.py` | integration tests inside GIMP with a separate `test-profile` |
-| `build_zip.py` | builds the ZIP package from the current sources |
+| `build_zip.py` | builds the ZIP package |
 
 ```
 python -m unittest discover -s tests
@@ -81,8 +88,8 @@ python run_batch.py smoke_test.py      # result: test-results.json
 python build_zip.py
 ```
 
-Version 1.0.1 passed 24 unit tests and 18 integration tests in GIMP 3.2.8 on Windows, plus a manual check of GIMP
-starting with the panel. Linux, macOS and GIMP 3.0 have not been tested.
+Version 1.1.0 passed 33 unit tests and 28 integration tests in GIMP 3.2.8 on Windows. Linux, macOS and GIMP 3.0 have
+not been tested.
 
-License: **GNU GPL v3 or later** ([LICENSE](../LICENSE)). GIMP's translations are read from the local installation and
-are not bundled.
+License: [GNU GPL v3 or later](https://www.gnu.org/licenses/gpl-3.0.html). GIMP's translations are read from the local
+installation and are not bundled.
